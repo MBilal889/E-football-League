@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eFootball League </title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    /* Premium Glassmorphism Variables */
+    --gold: #ffd23f;
+    --gold-glow: rgba(255, 210, 63, 0.4);
+    --text: #ffffff;
+    --text-dim: #e2e8f0;
+    --danger: #ff5a5a;
+    --green: #3ecf6b;
+    
+    /* Light Latency Glass Effect */
+    --glass-bg: rgba(15, 20, 35, 0.45);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-hover: rgba(255, 255, 255, 0.18);
+    --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+  }
+  
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0; 
+    color: var(--text); 
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    position: relative;
+    min-height: 100vh;
+  }
+
+  /* Background as a fixed layer instead of background-attachment:fixed.
+     background-attachment:fixed is unreliable on Android/iOS (causes the
+     "zoomed in" look as the address bar shows/hides) — a fixed pseudo-element
+     behind everything renders correctly on mobile. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: url('logo.webp') center/cover no-repeat;
+    z-index: -1;
+  }
+
+  /* --- Top Center Glassmorphism Bar (Logo + Status) --- */
+  .top-bar {
+    position: fixed;
+    top: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    padding: 0.8rem 2rem;
+    border-radius: 16px;
+    z-index: 1000;
+    white-space: nowrap;
+  }
+  .top-logo { 
+    height: 45px; /* Increased size for center placement */
+    display: block; 
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+  }
+  .status-inline {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding-left: 2rem;
+    border-left: 1px solid var(--glass-border);
+  }
+  .status-text {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .dot.offline { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+
+  /* --- Glass Panels --- */
+  .glass-panel {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    box-shadow: var(--glass-shadow);
+  }
+
+  /* --- Main Layout --- */
+  .wrap { 
+    max-width: 1050px; 
+    margin: 0 auto; 
+    padding: 8rem 1.5rem 2.5rem; /* Padding to clear fixed top center bar */
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--text-dim);
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    background: var(--glass-bg);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--glass-border);
+    padding: 0.8rem;
+    border-radius: 99px;
+    display: inline-block;
+    width: 100%;
+  }
+
+  /* --- Rules & Info --- */
+  .rules { display: flex; gap: 0.8rem; flex-wrap: wrap; justify-content: center; margin-bottom: 1.5rem; }
+  .rule-chip { padding: 0.5rem 1rem; border-radius: 999px; font-size: 0.8rem; color: var(--text-dim); }
+  .rule-chip b { color: var(--gold); font-weight: 800; }
+
+  .champions-box { text-align: center; font-size: 0.9rem; color: var(--text-dim); padding: 1.2rem; margin-bottom: 1.5rem; }
+  .champions-box h3 { margin: 0 0 0.6rem 0; color: var(--gold); font-size: 1.1rem; text-transform: uppercase; letter-spacing: 3px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+  .champions-box b { color: #fff; font-weight: 700; }
+  .current-season { display: inline-block; margin-top: 0.8rem; padding: 0.3rem 1rem; background: rgba(255, 210, 63, 0.15); color: var(--gold); border: 1px solid var(--gold); border-radius: 99px; font-size: 0.8rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+
+  .share-box { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; justify-content: center; padding: 1rem 1.2rem; margin-bottom: 2.5rem; font-size: 0.85rem; }
+  .share-box button { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid var(--glass-border); padding: 0.6rem 1.2rem; border-radius: 8px; font-size: 0.75rem; font-weight: 800; cursor: pointer; text-transform: uppercase; transition: 0.3s; backdrop-filter: blur(8px); }
+  .share-box button:hover { background: var(--gold); color: #000; border-color: var(--gold); }
+
+  section { margin-bottom: 3.5rem; }
+  h2 { font-size: 1.4rem; margin: 0 0 1.2rem; font-weight: 900; border-left: 4px solid var(--gold); padding-left: 0.8rem; text-shadow: 0 2px 4px rgba(0,0,0,0.8); letter-spacing: 1px; text-transform: uppercase; }
+
+  /* --- Teams --- */
+  .teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .teams input { padding: 1rem; font-size: 0.95rem; text-align: center; font-weight: 700; width: 100%; color: var(--text); outline: none; transition: 0.3s; }
+  .teams input:focus { border-color: var(--gold); background: var(--glass-hover); box-shadow: 0 0 15px var(--gold-glow); }
+
+  /* --- Matches --- */
+  .day-group { margin-bottom: 2rem; }
+  .day-label { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); margin-bottom: 0.8rem; font-weight: 800; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+  .match-row { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; margin-bottom: 0.6rem; transition: transform 0.2s, background 0.2s; background: rgba(15, 20, 35, 0.55); border: 1px solid var(--glass-border); border-radius: 14px; }
+  .match-row:hover { transform: translateY(-2px); background: var(--glass-hover); border-color: rgba(255,255,255,0.3); }
+  .match-row .name { flex: 1; font-size: 0.9rem; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+  .match-row .name.left { text-align: right; }
+  .match-row input[type=number] { width: 50px; background: rgba(0,0,0,0.4); border: 1px solid var(--glass-border); color: #fff; text-align: center; padding: 0.5rem 0; border-radius: 8px; font-size: 1.1rem; font-weight: 800; transition: 0.3s; }
+  .match-row input[type=number]:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 10px var(--gold-glow); }
+  .dash { color: var(--text-dim); }
+
+  /* --- Predictions Section --- */
+  .predictions-container { padding: 1.5rem; margin-bottom: 3.5rem; }
+  .pred-row { margin-bottom: 1.2rem; }
+  .pred-row:last-child { margin-bottom: 0; }
+  .pred-info { display: flex; justify-content: space-between; margin-bottom: 0.4rem; font-size: 0.9rem; font-weight: 700; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+  .pred-percent { color: var(--gold); font-size: 1.1rem; text-shadow: 0 0 10px var(--gold-glow); font-weight: 900; }
+  .pred-bar-bg { background: rgba(0,0,0,0.5); height: 10px; border-radius: 5px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); }
+  .pred-bar-fill { background: linear-gradient(90deg, #ffd23f, #fff6d0); height: 100%; border-radius: 5px; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 0 10px rgba(255,210,63,0.5); }
+
+  /* --- League Table Format --- */
+  .table-container { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; white-space: nowrap; }
+  th { text-align: center; color: var(--gold); font-weight: 800; padding: 1.2rem 0.5rem; border-bottom: 1px solid var(--glass-border); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; background: rgba(0,0,0,0.3); text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+  th:nth-child(1), th:nth-child(2) { text-align: left; padding-left: 1.5rem; }
+  td { text-align: center; padding: 1rem 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); font-weight: 500; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+  td:nth-child(1) { text-align: left; font-weight: 800; color: var(--text-dim); padding-left: 1.5rem; }
+  td:nth-child(2) { text-align: left; font-weight: 700; font-size: 0.95rem; }
+  tr:last-child td { border-bottom: none; }
+  tr.leader { background: rgba(255, 210, 63, 0.12); }
+  tr.leader td:nth-child(1) { color: var(--gold); }
+  
+  .last-5 { display: flex; gap: 5px; justify-content: center; align-items: center; }
+  .form-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.5); text-shadow: none; }
+  .f-w { background-color: #13ce66; } 
+  .f-d { background-color: #a0aec0; } 
+  .f-l { background-color: #f56565; }
+
+  /* --- Premium End of Tournament Banner --- */
+  .champion-banner {
+    position: relative; overflow: hidden; text-align: center; padding: 4rem 2rem; border-radius: 16px;
+    background: linear-gradient(135deg, rgba(255,210,63,0.15), rgba(15,20,35,0.9) 60%);
+    border: 2px solid var(--gold); margin-top: 3.5rem; margin-bottom: 2rem;
+    box-shadow: 0 0 50px rgba(255,210,63,0.3), inset 0 0 20px rgba(255,210,63,0.2);
+    backdrop-filter: blur(20px);
+  }
+  .champion-banner::before {
+    content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+    background: conic-gradient(transparent, rgba(255,210,63,0.15), transparent 30%);
+    animation: rotateGlow 6s linear infinite; z-index: 0; pointer-events: none;
+  }
+  .champion-banner > * { position: relative; z-index: 1; }
+  .champion-banner .trophy { font-size: 5.5rem; display: inline-block; filter: drop-shadow(0 0 25px rgba(255,210,63,0.9)); animation: trophyPop 0.8s cubic-bezier(.34,1.56,.64,1) both, trophyBob 3s ease-in-out 0.8s infinite; margin-bottom: 0.5rem; }
+  .champion-banner .eyebrow { font-size: 0.95rem; letter-spacing: 0.3em; text-transform: uppercase; color: #fff; margin: 1.2rem 0 0.2rem; opacity: 0; font-weight: 800; animation: fadeUp 0.6s ease-out 0.4s forwards; }
+  .champion-banner .winner-name {
+    font-size: 3rem; font-weight: 900; margin: 0.2rem 0 0.5rem; text-transform: uppercase;
+    letter-spacing: 0.02em; opacity: 0; transform: translateY(10px) scale(0.96);
+    background: linear-gradient(100deg, var(--gold) 0%, #fff 35%, var(--gold) 60%, #fff 85%, var(--gold) 100%);
+    background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.8));
+    animation: nameReveal 0.7s cubic-bezier(.34,1.56,.64,1) 0.6s forwards, shimmer 3.2s linear 1.3s infinite;
+  }
+  .champion-banner .congrats { font-size: 1.15rem; color: var(--text-dim); margin: 0; opacity: 0; font-weight: 600; animation: fadeUp 0.6s ease-out 1s forwards; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+  .confetti-piece { position: absolute; top: -20px; border-radius: 2px; opacity: 0.9; z-index: 0; animation-name: confettiFall; animation-timing-function: linear; animation-iteration-count: 1; }
+
+  @keyframes rotateGlow { 100% { transform: rotate(360deg); } }
+  @keyframes trophyPop { 0% { transform: scale(0) rotate(-20deg); opacity: 0; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+  @keyframes trophyBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes nameReveal { to { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes shimmer { from { background-position: 0% 0; } to { background-position: 220% 0; } }
+  @keyframes confettiFall { from { transform: translateY(0) rotate(0deg); opacity: 1; } to { transform: translateY(600px) rotate(720deg); opacity: 0; } }
+
+  .reset-btn { display: block; margin: 0 auto 2rem; background: rgba(255, 90, 90, 0.15); border: 1px solid var(--danger); color: #fff; padding: 0.8rem 1.8rem; border-radius: 8px; font-size: 0.85rem; font-weight: bold; cursor: pointer; text-transform: uppercase; transition: 0.3s; backdrop-filter: blur(8px); text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  .reset-btn:hover { background: var(--danger); box-shadow: 0 0 15px rgba(255,90,90,0.6); }
+  
+  footer { text-align: center; color: var(--text-dim); font-size: 0.8rem; padding: 2.5rem 1rem; border-top: 1px solid var(--glass-border); background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+
+  /* --- Mobile (phones) --- */
+  @media (max-width: 600px) {
+    .top-bar {
+      top: 0.6rem;
+      gap: 0.7rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 12px;
+      max-width: calc(100% - 1.2rem);
+      white-space: normal;
+    }
+    .top-logo { height: 28px; }
+    .status-inline { gap: 0.35rem; padding-left: 0.7rem; }
+    .status-text { font-size: 0.62rem; letter-spacing: 0.5px; }
+
+    .wrap { padding: 5.5rem 0.8rem 2rem; }
+
+    .subtitle { font-size: 0.75rem; padding: 0.6rem; }
+
+    /* The background image is a wide landscape shot — on a tall phone
+       screen, background-size:cover crops hard into the center and chops
+       off the trophy/logo, producing the "zoomed in" look. Using contain
+       with a matching dark gradient behind it shows the whole image
+       properly instead of cropping it. */
+    body::before {
+      background:
+        linear-gradient(160deg, #05070d 0%, #0c1120 45%, #05070d 100%),
+        url('logo.webp') center/contain no-repeat;
+    }
+
+    .rules { gap: 0.4rem; }
+    .rule-chip { font-size: 0.68rem; padding: 0.4rem 0.7rem; }
+
+    .champions-box { font-size: 0.78rem; padding: 1rem; }
+    .champions-box h3 { font-size: 0.95rem; letter-spacing: 1.5px; }
+
+    .share-box { flex-direction: column; gap: 0.6rem; font-size: 0.75rem; text-align: center; padding: 0.9rem; }
+
+    h2 { font-size: 1.1rem; }
+
+    .teams { grid-template-columns: 1fr; }
+    .teams input { font-size: 0.85rem; padding: 0.8rem; }
+
+    .match-row { padding: 0.6rem 0.6rem; gap: 0.4rem; }
+    .match-row .name { font-size: 0.78rem; }
+    .match-row input[type=number] { width: 38px; font-size: 0.95rem; padding: 0.4rem 0; }
+
+    .predictions-container { padding: 1rem; }
+    .pred-info { font-size: 0.78rem; }
+    .pred-percent { font-size: 0.95rem; }
+
+    table { font-size: 0.75rem; }
+    th, td { padding: 0.7rem 0.4rem; }
+    th:nth-child(1), th:nth-child(2), td:nth-child(1), td:nth-child(2) { padding-left: 0.8rem; }
+
+    .champion-banner { padding: 2.5rem 1rem; }
+    .champion-banner .trophy { font-size: 3.5rem; }
+    .champion-banner .winner-name { font-size: 1.9rem; }
+    .champion-banner .congrats { font-size: 0.9rem; }
+  }
+
+  @media (max-width: 360px) {
+    .status-inline { display: none; } /* keep top-bar to just the logo on very small screens */
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar glass-panel">
+  <img src="logo.png" alt="eFootball Logo" class="top-logo">
+  <div class="status-inline">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText" class="status-text">Connecting...</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="subtitle">
+    3 managers &middot; 18 matches &middot; 3 matches a day &middot; Perfectly balanced
+  </div>
+
+  <div class="rules glass-panel">
+    <div class="rule-chip">Tactics: <b>off</b></div>
+    <div class="rule-chip">Smart assist: <b>off</b></div>
+    <div class="rule-chip">Match length: <b>7 min</b></div>
+    <div class="rule-chip">Win = <b>3pts</b> &middot; Draw = <b>1pt</b> &middot; Loss = <b>0pts</b></div>
+  </div>
+
+  <div class="champions-box glass-panel">
+    <h3>🏆 Hall of Fame</h3>
+    Season 1: <b>mBilal889</b> &nbsp;&bull;&nbsp; Season 2: <b>Your_Friend</b> &nbsp;&bull;&nbsp; Season 3: <b>mBilal889</b><br>
+    <span class="current-season">Current: Season 4</span>
+  </div>
+
+  <div class="share-box glass-panel">
+    <span>This link is live — scores update instantly for everyone.</span>
+    <button id="shareBtn">Copy link</button>
+  </div>
+
+  <button class="reset-btn" id="resetBtn">Reset Season 4</button>
+
+  <section>
+    <h2>Managers</h2>
+    <div class="teams" id="teamInputs"></div>
+  </section>
+
+  <section>
+    <h2>Fixtures (6 Days)</h2>
+    <div id="matches"></div>
+  </section>
+
+  <section>
+    <h2>Live Predictions</h2>
+    <div class="glass-panel predictions-container" id="predictionsBox">
+      </div>
+  </section>
+
+  <section>
+    <h2>League Table</h2>
+    <div class="table-container glass-panel">
+      <table id="standingsTable"></table>
+    </div>
+  </section>
+
+  <div id="championBannerSlot"></div>
+
+</div>
+
+<footer>Sponsored by Supabase — permanent storage, instant sync.</footer>
+
+<script>
+// ---------- Supabase setup ----------
+const SUPABASE_URL = "https://lwodnludstqwoupmddjx.supabase.co";
+const SUPABASE_KEY = "sb_publishable_5EnD4e372sG4wo65A5_RdA_z7ZxPT6b";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const ROW_ID = 1;
+
+// ---------- Balanced 3-Player Fixture Generation ----------
+function buildFixtures(){
+  const baseRound = [[0,1], [0,2], [1,2]];
+  const fixtures = [];
+  
+  for(let day=0; day<6; day++){
+    let round = baseRound.map(pair => pair.slice());
+    for(let i=round.length-1; i>0; i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [round[i], round[j]] = [round[j], round[i]];
+    }
+    round.forEach(pair => {
+      if(Math.random() < 0.5) pair.reverse();
+      fixtures.push(pair);
+    });
+  }
+  return fixtures; 
+}
+
+function defaultState(){
+  return {
+    teamNames: [
+      "mBilal889 (Jose Mourinho)", 
+      "ill_kill_you_00 (Roberto Martinez)", 
+      "Syed_Ahmed_Shah (Pep Guardiola)"
+    ],
+    fixtures: buildFixtures(),
+    scores: Array.from({length: 18}, () => ({a:null, b:null}))
+  };
+}
+
+let state = null;
+let channel = null;
+
+function setStatus(online, text){
+  document.getElementById('statusDot').classList.toggle('offline', !online);
+  document.getElementById('statusText').textContent = text;
+}
+
+async function loadState(){
+  const { data, error } = await sb.from('league_state').select('data').eq('id', ROW_ID).single();
+  if(error){
+    console.error('loadState select failed:', error);
+    setStatus(false, `Offline: ${error.message || error.code || 'unknown error'}`);
+  }
+  if(error || !data || !data.data || !data.data.teamNames || data.data.teamNames.length !== 3 || data.data.scores.length !== 18){
+    state = defaultState();
+    // upsert (not update) — if the row doesn't exist yet, update() silently
+    // touches zero rows and nothing is ever saved. upsert creates it.
+    const { error: upsertErr } = await sb.from('league_state').upsert({ id: ROW_ID, data: state }, { onConflict: 'id' });
+    if(upsertErr){
+      console.error('Initial state upsert failed:', upsertErr);
+      setStatus(false, `Offline: ${upsertErr.message || upsertErr.code || 'unknown error'}`);
+      renderAll();
+      return;
+    }
+  } else {
+    state = data.data;
+  }
+  setStatus(true, "Live — connected");
+  renderAll();
+}
+
+async function pushState(){
+  const { error } = await sb.from('league_state').upsert({ id: ROW_ID, data: state }, { onConflict: 'id' });
+  if(error) console.error('pushState failed:', error);
+  setStatus(!error, error ? `Offline: ${error.message || error.code || 'unknown error'}` : "Live — synced");
+}
+
+function subscribeRealtime(){
+  channel = sb.channel('league_state_changes')
+    // listen for both UPDATE and INSERT — the very first save (or a save after
+    // the row was ever missing) arrives as an INSERT, not an UPDATE, and a
+    // listener scoped to only 'UPDATE' would silently miss it
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'league_state', filter: `id=eq.${ROW_ID}` },
+      payload => {
+        if(payload.new && payload.new.data && payload.new.data.teamNames && payload.new.data.teamNames.length === 3){
+          const incoming = payload.new.data;
+          const structureChanged = !state
+            || JSON.stringify(state.teamNames) !== JSON.stringify(incoming.teamNames)
+            || JSON.stringify(state.fixtures) !== JSON.stringify(incoming.fixtures);
+
+          state = incoming;
+
+          if(structureChanged){
+            // teams renamed or fixtures regenerated (e.g. reset) — full rebuild needed
+            renderAll();
+          } else {
+            // only scores changed — just update the number inputs in place
+            // instead of tearing down and rebuilding all 18 match rows.
+            // Full renderAll() here is the main cause of lag: it recalculates
+            // backdrop-filter blur across every panel on every incoming update.
+            document.querySelectorAll('#matches input[type=number]').forEach(inp=>{
+              const i = +inp.dataset.match, side = inp.dataset.side;
+              const v = state.scores[i][side];
+              const display = v === null ? '' : String(v);
+              if(document.activeElement !== inp && inp.value !== display){
+                inp.value = display;
+              }
+            });
+            renderStandings();
+          }
+
+          setStatus(true, "Live — updated just now");
+        }
+      })
+    .subscribe(status => {
+      setStatus(status === 'SUBSCRIBED', status === 'SUBSCRIBED' ? "Live — connected" : "Connecting…");
+    });
+}
+
+// ---------- Rendering ----------
+function teamInputsRender(){
+  const el = document.getElementById('teamInputs');
+  el.innerHTML = state.teamNames.map((n,i)=>`<input class="glass-panel" data-team="${i}" value="${n}" />`).join('');
+  el.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('change', e=>{
+      state.teamNames[+e.target.dataset.team] = e.target.value || ("Manager "+(+e.target.dataset.team+1));
+      pushState(); renderMatches(); renderStandings();
+    });
+  });
+}
+
+function renderMatches(){
+  const el = document.getElementById('matches');
+  const perDay = 3;
+  let html = "";
+  for(let day=0; day<6; day++){
+    html += `<div class="day-group"><div class="day-label">Matchday ${day+1}</div>`;
+    for(let i=day*perDay; i<Math.min((day+1)*perDay, state.fixtures.length); i++){
+      const [x,y] = state.fixtures[i];
+      const s = state.scores[i];
+      html += `<div class="match-row">
+        <span class="name left">${state.teamNames[x].split('(')[0].trim()}</span>
+        <input type="number" min="0" data-match="${i}" data-side="a" value="${s.a===null?'':s.a}" placeholder="-" />
+        <span class="dash">&ndash;</span>
+        <input type="number" min="0" data-match="${i}" data-side="b" value="${s.b===null?'':s.b}" placeholder="-" />
+        <span class="name">${state.teamNames[y].split('(')[0].trim()}</span>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('change', e=>{
+      const i = +e.target.dataset.match, side = e.target.dataset.side;
+      const v = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value)||0);
+      state.scores[i][side] = v;
+      pushState(); renderStandings();
+    });
+  });
+}
+
+function computeStandings(){
+  const stats = state.teamNames.map((n,i)=>({name:n, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0, history:[]}));
+  
+  state.fixtures.forEach((f,i)=>{
+    const s = state.scores[i];
+    if(s.a===null||s.b===null) return;
+    const A = stats[f[0]], B = stats[f[1]];
+    
+    A.p++; B.p++; A.gf+=s.a; A.ga+=s.b; B.gf+=s.b; B.ga+=s.a;
+    if(s.a>s.b){ A.w++; A.pts+=3; B.l++; A.history.push('W'); B.history.push('L'); }
+    else if(s.a<s.b){ B.w++; B.pts+=3; A.l++; B.history.push('W'); A.history.push('L'); }
+    else { A.d++; B.d++; A.pts+=1; B.pts+=1; A.history.push('D'); B.history.push('D'); }
+  });
+  
+  stats.forEach(s=>s.gd=s.gf-s.ga);
+  stats.sort((x,y)=> y.pts-x.pts || y.gd-x.gd || y.gf-x.gf);
+  return stats;
+}
+
+function getFormHTML(history){
+  const last5 = history.slice(-5);
+  while(last5.length < 5) last5.unshift('-');
+  return `<div class="last-5">` + last5.map(res => {
+    if(res === 'W') return `<span class="form-icon f-w">✔</span>`;
+    if(res === 'D') return `<span class="form-icon f-d">-</span>`;
+    if(res === 'L') return `<span class="form-icon f-l">✖</span>`;
+    return `<span class="form-icon" style="background:rgba(255,255,255,0.05); color:transparent;">-</span>`;
+  }).join('') + `</div>`;
+}
+
+// Real season history — used to give past champions a fair, transparent
+// bump in the prediction model, instead of hardcoding a bonus for one name.
+// Update this whenever the Hall of Fame changes.
+const HALL_OF_FAME_TITLES = {
+  "mBilal889": 2,   // Season 1, Season 3
+  "Your_Friend": 1  // Season 2 — not competing this season, kept for history only
+};
+const TITLE_WEIGHT = 10; // weight added per past title, applied only to current players
+
+function renderPredictions(stats) {
+  const container = document.getElementById('predictionsBox');
+  let totalWeight = 0;
+  
+  const weightedStats = stats.map(s => {
+    let weight = 15; 
+    weight += (s.pts * 20); 
+    weight += (s.gd * 4); 
+
+    // Match on the short name (before the "(" in "mBilal889 (Jose Mourinho)")
+    // so this only applies to whoever is actually in this season's lineup.
+    const shortName = s.name.split('(')[0].trim();
+    const titles = HALL_OF_FAME_TITLES[shortName] || 0;
+    weight += titles * TITLE_WEIGHT;
+    
+    if(weight < 1) weight = 1; 
+    totalWeight += weight;
+    return { ...s, weight };
+  });
+
+  if(totalWeight === 0) totalWeight = 1;
+
+  const sortedByOdds = [...weightedStats].sort((a,b) => b.weight - a.weight);
+
+  let html = ``;
+  sortedByOdds.forEach(s => {
+    let percentage = ((s.weight / totalWeight) * 100).toFixed(1);
+    let name = s.name.split('(')[0].trim();
+    html += `
+      <div class="pred-row">
+        <div class="pred-info">
+          <span>${name}</span>
+          <span class="pred-percent">${percentage}%</span>
+        </div>
+        <div class="pred-bar-bg">
+          <div class="pred-bar-fill" style="width: ${percentage}%;"></div>
+        </div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+let bannerShownFor = null;
+
+function launchConfetti(container){
+  if(!container) return;
+  const colors = ['#ffd23f', '#ffffff', '#3ecf6b'];
+  const count = 100;
+  for(let i=0; i<count; i++){
+    const piece = document.createElement('span');
+    piece.className = 'confetti-piece';
+    const size = 6 + Math.random()*8;
+    piece.style.width = size + 'px';
+    piece.style.height = (size*0.5 + 4) + 'px';
+    piece.style.left = Math.random()*100 + '%';
+    piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+    const duration = 2 + Math.random()*2;
+    const delay = Math.random()*1;
+    piece.style.animationDuration = duration + 's';
+    piece.style.animationDelay = delay + 's';
+    container.appendChild(piece);
+    setTimeout(()=> piece.remove(), (duration+delay)*1000 + 200);
+  }
+}
+
+function renderStandings(){
+  const stats = computeStandings();
+  renderPredictions(stats); 
+  
+  const tbl = document.getElementById('standingsTable');
+  let html = `<tr>
+    <th>Rank</th><th>Club</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Last 5</th>
+  </tr>`;
+  
+  html += stats.map((s,i)=>`
+    <tr class="${i===0?'leader':''}">
+      <td>${i+1}</td>
+      <td>${s.name}</td>
+      <td>${s.p}</td>
+      <td>${s.w}</td>
+      <td>${s.d}</td>
+      <td>${s.l}</td>
+      <td>${s.gf}</td>
+      <td>${s.ga}</td>
+      <td>${s.gd > 0 ? '+'+s.gd : s.gd}</td>
+      <td style="font-weight:900; color:${i===0 ? 'var(--gold)' : '#fff'}; font-size:1.1rem;">${s.pts}</td>
+      <td>${getFormHTML(s.history)}</td>
+    </tr>
+  `).join('');
+  
+  tbl.innerHTML = html;
+
+  // Render the Champion Banner when all 18 matches are completed
+  const allPlayed = state.scores.every(s=>s.a!==null && s.b!==null);
+  const slot = document.getElementById('championBannerSlot');
+  
+  if(allPlayed){
+    const champ = stats[0];
+    const champName = champ.name.split('(')[0].trim();
+    slot.innerHTML = `<div class="champion-banner" id="championBanner">
+      <div class="trophy">🏆</div>
+      <div class="eyebrow">Season 4 Champion</div>
+      <p class="winner-name">${champName}</p>
+      <p class="congrats">Congratulations to ${champName} — The Ultimate eFootball Champion!</p>
+    </div>`;
+    
+    if(!bannerShownFor || bannerShownFor !== champName){
+      launchConfetti(document.getElementById('championBanner'));
+      bannerShownFor = champName;
+    }
+  } else {
+    slot.innerHTML = "";
+    bannerShownFor = null;
+  }
+}
+
+function renderAll(){
+  teamInputsRender();
+  renderMatches();
+  renderStandings();
+}
+
+document.getElementById('resetBtn').addEventListener('click', async ()=>{
+  if(!confirm('Start Season 4 from scratch? This completely clears all scores.')) return;
+  state = defaultState();
+  await pushState();
+  renderAll();
+});
+
+document.getElementById('shareBtn').addEventListener('click', ()=>{
+  const url = window.location.href;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(url).then(()=>{
+      const btn = document.getElementById('shareBtn');
+      const orig = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(()=>{ btn.textContent = orig; }, 1500);
+    });
+  } else {
+    prompt("Copy this link:", url);
+  }
+});
+
+loadState().then(subscribeRealtime);
+</script>
+
+</body>
+</html>
