@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>eFootball League - Season 4 Premium</title>
+<title>eFootball League</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
@@ -41,7 +41,17 @@
     position: fixed;
     inset: 0;
     background: url('logo.webp') center/cover no-repeat;
+    z-index: -2;
+  }
+  /* subtle dark overlay on its own layer (semi-transparent, not opaque) so the
+     image stays fully visible but text/panels get better contrast everywhere */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(5,7,13,0.35), rgba(5,7,13,0.65));
     z-index: -1;
+    pointer-events: none;
   }
 
   /* --- Top Center Glassmorphism Bar (Logo + Status) --- */
@@ -233,19 +243,6 @@
     .wrap { padding: 5.5rem 0.8rem 2rem; }
 
     .subtitle { font-size: 0.75rem; padding: 0.6rem; }
-
-    /* The background image is a wide landscape shot — on a tall phone
-       screen, background-size:cover crops hard into the center and chops
-       off the trophy/logo, producing the "zoomed in" look. Using contain
-       with a matching dark gradient behind it shows the whole image
-       properly instead of cropping it. */
-    body::before {
-      background-color: #0a0e1a;
-      background-image: url('logo.webp');
-      background-size: contain;
-      background-position: center;
-      background-repeat: no-repeat;
-    }
 
     .rules { gap: 0.4rem; }
     .rule-chip { font-size: 0.68rem; padding: 0.4rem 0.7rem; }
