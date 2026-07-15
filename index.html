@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>eFootball League </title>
+<title>eFootball League - Season 4 Premium</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
@@ -240,9 +240,11 @@
        with a matching dark gradient behind it shows the whole image
        properly instead of cropping it. */
     body::before {
-      background:
-        linear-gradient(160deg, #05070d 0%, #0c1120 45%, #05070d 100%),
-        url('logo.webp') center/contain no-repeat;
+      background-color: #0a0e1a;
+      background-image: url('logo.webp');
+      background-size: contain;
+      background-position: center;
+      background-repeat: no-repeat;
     }
 
     .rules { gap: 0.4rem; }
