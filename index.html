@@ -41,17 +41,7 @@
     position: fixed;
     inset: 0;
     background: url('logo.webp') center/cover no-repeat;
-    z-index: -2;
-  }
-  /* subtle dark overlay on its own layer (semi-transparent, not opaque) so the
-     image stays fully visible but text/panels get better contrast everywhere */
-  body::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(5,7,13,0.35), rgba(5,7,13,0.65));
     z-index: -1;
-    pointer-events: none;
   }
 
   /* --- Top Center Glassmorphism Bar (Logo + Status) --- */
