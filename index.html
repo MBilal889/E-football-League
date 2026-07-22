@@ -294,9 +294,9 @@
   </div>
 
   <div class="champions-box glass-panel">
-    <h3>🏆 Hall of Fame</h3>
-    Season 1: <b>mBilal889</b> &nbsp;&bull;&nbsp; Season 2: <b>Your_Friend</b> &nbsp;&bull;&nbsp; Season 3: <b>mBilal889</b><br>
-    <span class="current-season">Current: Season 4</span>
+    <h3>🏆 Title Holders</h3>
+    Season 1: <b>mBilal889</b> &nbsp;&bull;&nbsp; Season 2: <b>Your_Friend</b> &nbsp;&bull;&nbsp; Season 3: <b>mBilal889</b> &nbsp;&bull;&nbsp; Season 4: <b>ill_kill_you_00</b><br>
+    <span class="current-season">Current: Season 5</span>
   </div>
 
   <div class="share-box glass-panel">
@@ -304,7 +304,7 @@
     <button id="shareBtn">Copy link</button>
   </div>
 
-  <button class="reset-btn" id="resetBtn">Reset Season 4</button>
+  <button class="reset-btn" id="resetBtn">Reset Season 5</button>
 
   <section>
     <h2>Managers</h2>
@@ -527,10 +527,11 @@ function getFormHTML(history){
 
 // Real season history — used to give past champions a fair, transparent
 // bump in the prediction model, instead of hardcoding a bonus for one name.
-// Update this whenever the Hall of Fame changes.
+// Update this whenever Title Holders changes.
 const HALL_OF_FAME_TITLES = {
-  "mBilal889": 2,   // Season 1, Season 3
-  "Your_Friend": 1  // Season 2 — not competing this season, kept for history only
+  "mBilal889": 2,          // Season 1, Season 3
+  "Your_Friend": 1,        // Season 2 — not competing this season, kept for history only
+  "ill_kill_you_00": 1     // Season 4
 };
 const TITLE_WEIGHT = 10; // weight added per past title, applied only to current players
 
@@ -636,7 +637,7 @@ function renderStandings(){
     const champName = champ.name.split('(')[0].trim();
     slot.innerHTML = `<div class="champion-banner" id="championBanner">
       <div class="trophy">🏆</div>
-      <div class="eyebrow">Season 4 Champion</div>
+      <div class="eyebrow">Season 5 Champion</div>
       <p class="winner-name">${champName}</p>
       <p class="congrats">Congratulations to ${champName} — The Ultimate eFootball Champion!</p>
     </div>`;
@@ -658,7 +659,7 @@ function renderAll(){
 }
 
 document.getElementById('resetBtn').addEventListener('click', async ()=>{
-  if(!confirm('Start Season 4 from scratch? This completely clears all scores.')) return;
+  if(!confirm('Start Season 5 from scratch? This completely clears all scores.')) return;
   state = defaultState();
   await pushState();
   renderAll();
